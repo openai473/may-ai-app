@@ -28,7 +28,7 @@ def set_custom_style(image_file):
         [data-testid="stBottom"], [data-testid="stBottom"] > div {{
             background-color: #020611 !important;}}
                 /* Make chat input box dark with bright white text */
-        [data-testid="stChatInput"] {{
+        [data-testid="stChatInput"], [data-testid="stChatInput"] > div {{
             background-color: #0b2249 !important;
             border: 1px solid #00a2ff !important;
         }}
