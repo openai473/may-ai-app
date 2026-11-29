@@ -4,8 +4,8 @@ from google import genai
 from google.genai import types
 
 # 1. Page Setup
-st.set_page_config(page_title="My AI Assistant", page_icon="🤖")
-st.title("My Custom AI Assistant")
+st.set_page_config(page_title="VYTRON", page_icon="⚡")
+st.title("VYTRON")
 
 # 2. Initialize the Gemini Client (Replace with your actual key)
 
@@ -13,7 +13,7 @@ client = genai.Client(api_key=st.secrets["GEMINI API KEY"])
 
 
 # 3. Set your AI's personality and rules
-SYSTEM_PROMPT = "You are a helpful, friendly AI assistant. Keep your answers clear and concise."
+SYSTEM_PROMPT = "You are VYTRON, an intelligent ai assistant crreated by shaurya.Keep your answer clear, helpful, and concise"
 
 # 4. Auto-detect valid Flash models available on your API key
 @st.cache_data
