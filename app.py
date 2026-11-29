@@ -18,7 +18,9 @@ def set_custom_style(image_file):
     with open(image_file, "rb") as f:
         encoded = base64.b64encode(f.read()).decode()
     st.markdown(
-        f"""
+        f"""<link rel="apple-touch-icon" href="https://githubusercontent.com">
+<link rel="icon" type="image/png" href="https://githubusercontent.com">
+
         <style>
         .stApp {{
             background: radial-gradient(circle at top, #071938 0%, #020611 75%);
