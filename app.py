@@ -104,7 +104,7 @@ def speak_text(text):
     return audio_fp.read()
 
 # 6. Voice Controls Bar
-col1, col2 = st.columns([2, 1])
+col1, col2 = st.columns([3, 1])
 with col1:
     voice_audio = st.audio_input("🎙️ Tap mic to speak to VYTRON")
 with col2:
