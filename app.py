@@ -18,9 +18,9 @@ def set_custom_style(image_file):
     st.markdown(
         f"""
         <style>        /* Make bottom chat input container dark to match */
-        [data-testid="stBottom"], [data-testid="stBottom"] > div {
+        [data-testid="stBottom"], [data-testid="stBottom"] > div {{
             background-color: #020611 !important;
-        }
+        }}
 
         /* Dark futuristic background with subtle watermark wallpaper */
         .stApp {{
