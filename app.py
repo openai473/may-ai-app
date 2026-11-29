@@ -17,7 +17,11 @@ def set_custom_style(image_file):
         encoded = base64.b64encode(f.read()).decode()
     st.markdown(
         f"""
-        <style>
+        <style>        /* Make bottom chat input container dark to match */
+        [data-testid="stBottom"], [data-testid="stBottom"] > div {
+            background-color: #020611 !important;
+        }
+
         /* Dark futuristic background with subtle watermark wallpaper */
         .stApp {{
             background: radial-gradient(circle at top, #071938 0%, #020611 75%);
