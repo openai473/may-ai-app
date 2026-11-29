@@ -19,8 +19,25 @@ def set_custom_style(image_file):
         encoded = base64.b64encode(f.read()).decode()
     st.markdown(
         f"""
-
-        <style>        /* Make all chat messages bright white inside dark glass bubbles */
+        <style>
+        .stApp {{
+            background: radial-gradient(circle at top, #071938 0%, #020611 75%);
+            color: #E2F1FF;
+        }}
+        [data-testid="stBottom"], [data-testid="stBottom"] > div {{
+            background-color: #020611 !important;
+        }}
+        [data-testid="stChatInput"], [data-testid="stChatInput"] > div {{
+            background-color: #0b2249 !important;
+            border: 1px solid #00a2ff !important;
+        }}
+        [data-testid="stChatInput"] textarea {{
+            color: #ffffff !important;
+            caret-color: #00d2ff !important;
+        }}
+        [data-testid="stChatInput"] textarea::placeholder {{
+            color: #8ab4f8 !important;
+        }}
         [data-testid="stChatMessage"] {{
             background-color: rgba(11, 34, 73, 0.75) !important;
             border: 1px solid rgba(0, 162, 255, 0.35) !important;
@@ -33,26 +50,6 @@ def set_custom_style(image_file):
         [data-testid="stChatMessage"] div {{
             color: #F0F7FF !important;
         }}
-
-        .stApp {{
-            background: radial-gradient(circle at top, #071938 0%, #020611 75%);
-            color: #E2F1FF;
-        }}
-        [data-testid="stBottom"], [data-testid="stBottom"] > div {{
-            background-color: #020611 !important;}}
-                /* Make chat input box dark with bright white text */
-        [data-testid="stChatInput"], [data-testid="stChatInput"] > div {{
-            background-color: #0b2249 !important;
-            border: 1px solid #00a2ff !important;
-        }}
-        [data-testid="stChatInput"] textarea {{
-            color: #ffffff !important;
-            caret-color: #00d2ff !important;
-        }}
-        [data-testid="stChatInput"] textarea::placeholder {{
-            color: #8ab4f8 !important;
-        }}
-
         .stApp::before {{
             content: "";
             position: fixed;
@@ -77,7 +74,7 @@ def set_custom_style(image_file):
             margin-bottom: 1rem;
         }}
         .hero-logo img {{
-            width: 210px;
+            width: 200px;
             border-radius: 20px;
             box-shadow: 0 0 30px rgba(0, 162, 255, 0.55);
             animation: pulseGlow 3s infinite alternate;
@@ -102,11 +99,11 @@ except FileNotFoundError:
 # 3. Initialize Gemini Client
 client = genai.Client(api_key=st.secrets["GEMINI API KEY"])
 
-# 4. VYTRON Personality (Optimized for crisp spoken & written replies)
+# 4. VYTRON Personality
 SYSTEM_PROMPT = (
-    "You are VYTRON AI, an intelligent voice and text assistant created by Shaurya. "
-    "Keep your answers clear, natural, and concise so they sound great when spoken aloud. "
-    "Avoid heavy markdown symbols like asterisks when answering simple questions."
+    "You are VYTRON AI, an intelligent multimodal voice, vision, and document assistant created by Shaurya. "
+    "You can see images, solve problems from photos, and summarize or answer questions from PDF documents. "
+    "Keep your answers clear, natural, and concise."
 )
 
 # 5. Auto-detect valid Flash models
@@ -129,8 +126,8 @@ def speak_text(text):
     audio_fp.seek(0)
     return audio_fp.read()
 
-# 6. Voice Controls Bar
-col1, col2 = st.columns([3, 1])
+# 6. Voice & Controls Bar
+col1, col2 = st.columns(2)
 with col1:
     voice_audio = st.audio_input("🎙️ Tap mic to speak to VYTRON")
 with col2:
@@ -140,7 +137,18 @@ with col2:
         st.session_state.last_audio_id = None
         st.rerun()
 
-# 7. Initialize session state
+# 7. Camera, Photo & PDF Attachment Drawer
+analyze_now = False
+with st.expander("📎 Attach Photo, Camera, or PDF"):
+    uploaded_file = st.file_uploader(
+        "Upload a Photo or PDF document",
+        type=["png", "jpg", "jpeg", "webp", "pdf"]
+    )
+    camera_photo = st.camera_input("Or snap a live photo with your camera")
+    if uploaded_file is not None or camera_photo is not None:
+        analyze_now = st.button("🔍 Analyze Attachment Now", use_container_width=True)
+
+# 8. Initialize session state
 if "messages" not in st.session_state:
     st.session_state.messages = []
 if "last_audio_id" not in st.session_state:
@@ -151,7 +159,7 @@ for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
-# 8. Capture either typed text OR new microphone recording
+# 9. Capture typed text, voice, or quick-analyze button
 text_prompt = st.chat_input("Ask VYTRON AI anything...")
 new_voice_bytes = None
 
@@ -162,16 +170,26 @@ if voice_audio is not None:
         st.session_state.last_audio_id = audio_id
         new_voice_bytes = audio_bytes
 
-# 9. Process user request (Text or Voice)
-if text_prompt or new_voice_bytes:
+# Check if a file or camera photo is currently attached
+active_file = camera_photo if camera_photo is not None else uploaded_file
+
+# 10. Process user request
+if text_prompt or new_voice_bytes or analyze_now:
+    # Build display label for user's message
+    attachment_label = ""
+    if active_file is not None:
+        attachment_label = f"📎 *[{active_file.name}]*\n\n"
+
     if text_prompt:
-        st.session_state.messages.append({"role": "user", "content": text_prompt})
-        with st.chat_message("user"):
-            st.markdown(text_prompt)
+        user_display = attachment_label + text_prompt
+    elif new_voice_bytes:
+        user_display = attachment_label + "🎙️ *[Voice Message]*"
     else:
-        st.session_state.messages.append({"role": "user", "content": "🎙️ *[Voice Message]*"})
-        with st.chat_message("user"):
-            st.markdown("🎙️ *[Voice Message]*")
+        user_display = attachment_label + "Please analyze and explain this attachment."
+
+    st.session_state.messages.append({"role": "user", "content": user_display})
+    with st.chat_message("user"):
+        st.markdown(user_display)
 
     with st.chat_message("assistant"):
         response_placeholder = st.empty()
@@ -180,17 +198,24 @@ if text_prompt or new_voice_bytes:
         # Build conversation history
         formatted_history = []
         for idx, m in enumerate(st.session_state.messages):
-            is_last_voice = (idx == len(st.session_state.messages) - 1) and (new_voice_bytes is not None)
-            if is_last_voice:
-                formatted_history.append(
-                    types.Content(
-                        role="user",
-                        parts=[
-                            types.Part.from_bytes(data=new_voice_bytes, mime_type="audio/wav"),
-                            types.Part.from_text(text="Listen to my voice message and respond directly.")
-                        ]
-                    )
-                )
+            is_latest = (idx == len(st.session_state.messages) - 1)
+            if is_latest:
+                parts = []
+                # Attach Photo or PDF bytes if present
+                if active_file is not None:
+                    file_bytes = active_file.getvalue()
+                    mime_type = active_file.type or "image/jpeg"
+                    parts.append(types.Part.from_bytes(data=file_bytes, mime_type=mime_type))
+                # Attach Voice bytes if present
+                if new_voice_bytes is not None:
+                    parts.append(types.Part.from_bytes(data=new_voice_bytes, mime_type="audio/wav"))
+                    parts.append(types.Part.from_text(text="Listen to my voice message and answer based on any attached image or document."))
+                elif text_prompt:
+                    parts.append(types.Part.from_text(text=text_prompt))
+                else:
+                    parts.append(types.Part.from_text(text="Analyze this image or PDF document clearly and explain the key points."))
+
+                formatted_history.append(types.Content(role="user", parts=parts))
             else:
                 formatted_history.append(
                     types.Content(
