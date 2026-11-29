@@ -18,8 +18,7 @@ def set_custom_style(image_file):
     with open(image_file, "rb") as f:
         encoded = base64.b64encode(f.read()).decode()
     st.markdown(
-        f"""<link rel="apple-touch-icon" href="https://githubusercontent.com">
-<link rel="icon" type="image/png" href="https://githubusercontent.com">
+        f"""
 
         <style>
         .stApp {{
