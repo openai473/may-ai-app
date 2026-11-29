@@ -1,21 +1,83 @@
 import time
+import base64
 import streamlit as st
 from google import genai
 from google.genai import types
 
-# 1. Page Setup
-st.set_page_config(page_title="VYTRON", page_icon="⚡")
-st.title("VYTRON")
+# 1. Page Setup (Uses your logo as the browser tab icon too!)
+st.set_page_config(
+    page_title="VYTRON AI",
+    page_icon="logo.png",
+    layout="centered"
+)
 
-# 2. Initialize the Gemini Client (Replace with your actual key)
+# 2. Custom Dark Cyber-Blue Theme & Wallpaper Styling
+def set_custom_style(image_file):
+    with open(image_file, "rb") as f:
+        encoded = base64.b64encode(f.read()).decode()
+    st.markdown(
+        f"""
+        <style>
+        /* Dark futuristic background with subtle watermark wallpaper */
+        .stApp {{
+            background: radial-gradient(circle at top, #071938 0%, #020611 75%);
+            color: #E2F1FF;
+        }}
+        /* Faint watermark wallpaper in the background */
+        .stApp::before {{
+            content: "";
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 480px;
+            height: 480px;
+            background-image: url("data:image/png;base64,{encoded}");
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            opacity: 0.08;
+            pointer-events: none;
+            z-index: 0;
+        }}
+        /* Glowing hero logo container at the top */
+        .hero-logo {{
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+        }}
+        .hero-logo img {{
+            width: 240px;
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0, 162, 255, 0.55);
+            animation: pulseGlow 3s infinite alternate;
+        }}
+        @keyframes pulseGlow {{
+            from {{ box-shadow: 0 0 18px rgba(0, 162, 255, 0.4); }}
+            to {{ box-shadow: 0 0 40px rgba(0, 210, 255, 0.85); }}
+        }}
+        </style>
+        <div class="hero-logo">
+            <img src="data:image/png;base64,{encoded}" alt="VYTRON AI">
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
+try:
+    set_custom_style("logo.png")
+except FileNotFoundError:
+    st.title("⚡ VYTRON AI")
+
+# 3. Initialize the Gemini Client
 client = genai.Client(api_key=st.secrets["GEMINI API KEY"])
 
+# 4. Set VYTRON's personality and rules
+SYSTEM_PROMPT = "You are VYTRON AI, an intelligent AI assistant created by Shaurya. Keep your answers clear, helpful, and concise."
 
-# 3. Set your AI's personality and rules
-SYSTEM_PROMPT = "You are VYTRON, an intelligent ai assistant crreated by shaurya.Keep your answer clear, helpful, and concise"
-
-# 4. Auto-detect valid Flash models available on your API key
+# 5. Auto-detect valid Flash models
 @st.cache_data
 def get_working_models():
     available = []
@@ -23,11 +85,10 @@ def get_working_models():
         name = m.name.replace("models/", "")
         if "flash" in name and "image" not in name and "audio" not in name:
             available.append(name)
-    # Prefer standard flash models first
     available.sort(key=lambda x: ("lite" in x, x), reverse=False)
     return available if available else ["gemini-3.8-flash"]
 
-# 5. Initialize chat history
+# 6. Initialize chat history
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
@@ -35,8 +96,8 @@ for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
-# 6. Handle new user input
-if prompt := st.chat_input("Ask me anything..."):
+# 7. Handle new user input
+if prompt := st.chat_input("Ask VYTRON AI anything..."):
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
@@ -78,14 +139,14 @@ if prompt := st.chat_input("Ask me anything..."):
                         response_placeholder.markdown(f"*Server busy on `{model_name}`, retrying...*")
                         time.sleep(2)
                     elif "404" in err or "NOT_FOUND" in err:
-                        break  # Skip unsupported model and try next
+                        break
                     else:
                         raise e
             if success:
                 break
 
         if not success:
-            full_response = "⚠️ Google's free servers are super busy right now. Please try again in a few seconds!"
+            full_response = "⚠️ VYTRON's servers are momentarily busy. Please try again in a few seconds!"
             response_placeholder.markdown(full_response)
 
     st.session_state.messages.append({"role": "assistant", "content": full_response})
