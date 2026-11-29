@@ -243,19 +243,25 @@ if text_prompt or new_voice_bytes or analyze_now:
                     response_placeholder.markdown(full_response)
                     success = True
                     break
-                except Exception as e:
-                    err = str(e)
-                    if "503" in err or "UNAVAILABLE" in err:
-                        response_placeholder.markdown(f"*Server busy on `{model_name}`, retrying...*")
-                        time.sleep(2)
-                    elif "404" in err or "NOT_FOUND" in err:
-                        break
-                    else:
-                        raise e
-            if success:
-                break
-
-        if not success:
+                           except Exception as e:
+                 err = str(e)
+                 if "503" in err or "UNAVAILABLE" in err:
+                     response_placeholder.markdown(f"*Server busy on `{model_name}`, retrying...*")
+                     time.sleep(2)
+                 elif "429" in err or "RESOURCE_EXHAUSTED" in err:
+                     response_placeholder.markdown(f"*Free quota limit reached on `{model_name}`, trying backup...*")
+                     time.sleep(2)
+                     break
+                 elif "404" in err or "NOT_FOUND" in err:
+                     break
+                 else:
+                     full_response = f"⚠️ Error: {err}"
+                     response_placeholder.markdown(full_response)
+                     success = True
+                     break
+         if success:
+                     break 
+    if not success:
             full_response = "⚠️ VYTRON's servers are momentarily busy. Please try again in a few seconds!"
             response_placeholder.markdown(full_response)
         elif voice_reply_enabled and full_response:
