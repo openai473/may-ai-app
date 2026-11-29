@@ -20,7 +20,20 @@ def set_custom_style(image_file):
     st.markdown(
         f"""
 
-        <style>
+        <style>        /* Make all chat messages bright white inside dark glass bubbles */
+        [data-testid="stChatMessage"] {{
+            background-color: rgba(11, 34, 73, 0.75) !important;
+            border: 1px solid rgba(0, 162, 255, 0.35) !important;
+            border-radius: 15px !important;
+            padding: 12px !important;
+        }}
+        [data-testid="stChatMessage"] p,
+        [data-testid="stChatMessage"] li,
+        [data-testid="stChatMessage"] span,
+        [data-testid="stChatMessage"] div {{
+            color: #F0F7FF !important;
+        }}
+
         .stApp {{
             background: radial-gradient(circle at top, #071938 0%, #020611 75%);
             color: #E2F1FF;
