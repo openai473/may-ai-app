@@ -1,10 +1,12 @@
+import io
 import time
 import base64
 import streamlit as st
+from gtts import gTTS
 from google import genai
 from google.genai import types
 
-# 1. Page Setup (Uses your logo as the browser tab icon too!)
+# 1. Page Setup
 st.set_page_config(
     page_title="VYTRON AI",
     page_icon="logo.png",
@@ -17,17 +19,14 @@ def set_custom_style(image_file):
         encoded = base64.b64encode(f.read()).decode()
     st.markdown(
         f"""
-        <style>        /* Make bottom chat input container dark to match */
-        [data-testid="stBottom"], [data-testid="stBottom"] > div {{
-            background-color: #020611 !important;
-        }}
-
-        /* Dark futuristic background with subtle watermark wallpaper */
+        <style>
         .stApp {{
             background: radial-gradient(circle at top, #071938 0%, #020611 75%);
             color: #E2F1FF;
         }}
-        /* Faint watermark wallpaper in the background */
+        [data-testid="stBottom"], [data-testid="stBottom"] > div {{
+            background-color: #020611 !important;
+        }}
         .stApp::before {{
             content: "";
             position: fixed;
@@ -44,16 +43,15 @@ def set_custom_style(image_file):
             pointer-events: none;
             z-index: 0;
         }}
-        /* Glowing hero logo container at the top */
         .hero-logo {{
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            margin-bottom: 1.5rem;
+            margin-bottom: 1rem;
         }}
         .hero-logo img {{
-            width: 240px;
+            width: 210px;
             border-radius: 20px;
             box-shadow: 0 0 30px rgba(0, 162, 255, 0.55);
             animation: pulseGlow 3s infinite alternate;
@@ -75,11 +73,15 @@ try:
 except FileNotFoundError:
     st.title("⚡ VYTRON AI")
 
-# 3. Initialize the Gemini Client
+# 3. Initialize Gemini Client
 client = genai.Client(api_key=st.secrets["GEMINI API KEY"])
 
-# 4. Set VYTRON's personality and rules
-SYSTEM_PROMPT = "You are VYTRON AI, an intelligent AI assistant created by Shaurya. Keep your answers clear, helpful, and concise."
+# 4. VYTRON Personality (Optimized for crisp spoken & written replies)
+SYSTEM_PROMPT = (
+    "You are VYTRON AI, an intelligent voice and text assistant created by Shaurya. "
+    "Keep your answers clear, natural, and concise so they sound great when spoken aloud. "
+    "Avoid heavy markdown symbols like asterisks when answering simple questions."
+)
 
 # 5. Auto-detect valid Flash models
 @st.cache_data
@@ -92,31 +94,84 @@ def get_working_models():
     available.sort(key=lambda x: ("lite" in x, x), reverse=False)
     return available if available else ["gemini-3.8-flash"]
 
-# 6. Initialize chat history
+# Helper: Convert text reply into spoken audio bytes
+def speak_text(text):
+    clean_text = text.replace("*", "").replace("#", "").replace("`", "")
+    tts = gTTS(text=clean_text, lang="en", tld="co.in")
+    audio_fp = io.BytesIO()
+    tts.write_to_fp(audio_fp)
+    audio_fp.seek(0)
+    return audio_fp.read()
+
+# 6. Voice Controls Bar
+col1, col2 = st.columns([2, 1])
+with col1:
+    voice_audio = st.audio_input("🎙️ Tap mic to speak to VYTRON")
+with col2:
+    voice_reply_enabled = st.toggle("🔊 Voice Reply", value=True)
+    if st.button("🗑️ Clear Chat", use_container_width=True):
+        st.session_state.messages = []
+        st.session_state.last_audio_id = None
+        st.rerun()
+
+# 7. Initialize session state
 if "messages" not in st.session_state:
     st.session_state.messages = []
+if "last_audio_id" not in st.session_state:
+    st.session_state.last_audio_id = None
 
+# Display chat history
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
-# 7. Handle new user input
-if prompt := st.chat_input("Ask VYTRON AI anything..."):
-    st.session_state.messages.append({"role": "user", "content": prompt})
-    with st.chat_message("user"):
-        st.markdown(prompt)
+# 8. Capture either typed text OR new microphone recording
+text_prompt = st.chat_input("Ask VYTRON AI anything...")
+new_voice_bytes = None
+
+if voice_audio is not None:
+    audio_bytes = voice_audio.getvalue()
+    audio_id = hash(audio_bytes)
+    if audio_id != st.session_state.last_audio_id:
+        st.session_state.last_audio_id = audio_id
+        new_voice_bytes = audio_bytes
+
+# 9. Process user request (Text or Voice)
+if text_prompt or new_voice_bytes:
+    if text_prompt:
+        st.session_state.messages.append({"role": "user", "content": text_prompt})
+        with st.chat_message("user"):
+            st.markdown(text_prompt)
+    else:
+        st.session_state.messages.append({"role": "user", "content": "🎙️ *[Voice Message]*"})
+        with st.chat_message("user"):
+            st.markdown("🎙️ *[Voice Message]*")
 
     with st.chat_message("assistant"):
         response_placeholder = st.empty()
         full_response = ""
 
-        formatted_history = [
-            types.Content(
-                role="user" if m["role"] == "user" else "model",
-                parts=[types.Part.from_text(text=m["content"])]
-            )
-            for m in st.session_state.messages
-        ]
+        # Build conversation history
+        formatted_history = []
+        for idx, m in enumerate(st.session_state.messages):
+            is_last_voice = (idx == len(st.session_state.messages) - 1) and (new_voice_bytes is not None)
+            if is_last_voice:
+                formatted_history.append(
+                    types.Content(
+                        role="user",
+                        parts=[
+                            types.Part.from_bytes(data=new_voice_bytes, mime_type="audio/wav"),
+                            types.Part.from_text(text="Listen to my voice message and respond directly.")
+                        ]
+                    )
+                )
+            else:
+                formatted_history.append(
+                    types.Content(
+                        role="user" if m["role"] == "user" else "model",
+                        parts=[types.Part.from_text(text=m["content"])]
+                    )
+                )
 
         models_to_try = get_working_models()
         success = False
@@ -152,5 +207,11 @@ if prompt := st.chat_input("Ask VYTRON AI anything..."):
         if not success:
             full_response = "⚠️ VYTRON's servers are momentarily busy. Please try again in a few seconds!"
             response_placeholder.markdown(full_response)
+        elif voice_reply_enabled and full_response:
+            try:
+                audio_reply = speak_text(full_response)
+                st.audio(audio_reply, format="audio/mp3", autoplay=True)
+            except Exception:
+                pass
 
     st.session_state.messages.append({"role": "assistant", "content": full_response})
