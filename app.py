@@ -26,8 +26,20 @@ def set_custom_style(image_file):
             color: #E2F1FF;
         }}
         [data-testid="stBottom"], [data-testid="stBottom"] > div {{
-            background-color: #020611 !important;
+            background-color: #020611 !important;}}
+                /* Make chat input box dark with bright white text */
+        [data-testid="stChatInput"] {{
+            background-color: #0b2249 !important;
+            border: 1px solid #00a2ff !important;
         }}
+        [data-testid="stChatInput"] textarea {{
+            color: #ffffff !important;
+            caret-color: #00d2ff !important;
+        }}
+        [data-testid="stChatInput"] textarea::placeholder {{
+            color: #8ab4f8 !important;
+        }}
+
         .stApp::before {{
             content: "";
             position: fixed;
