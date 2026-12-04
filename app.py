@@ -243,7 +243,7 @@ if text_prompt or new_voice_bytes or analyze_now:
                     response_placeholder.markdown(full_response)
                     success = True
                     break
-                           except Exception as e:
+              except Exception as e:
                  err = str(e)
                  if "503" in err or "UNAVAILABLE" in err:
                      response_placeholder.markdown(f"*Server busy on `{model_name}`, retrying...*")
